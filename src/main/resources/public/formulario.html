@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Cadastro de Usuários</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; }
+    h1 { color: #333; }
+    h2 { color: #555; margin-top: 30px; border-bottom: 1px solid #ddd; padding-bottom: 6px; }
+    input, select { padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; }
+    button { padding: 8px 18px; border: none; border-radius: 6px; font-size: 14px;
+             font-weight: bold; color: white; cursor: pointer; }
+    .btn-green  { background-color: #28a745; }
+    .btn-blue   { background-color: #007bff; }
+    .btn-red    { background-color: #dc3545; }
+    .btn-dark   { background-color: #343a40; }
+    #resultado  { margin-top: 20px; padding: 12px; background: #f5f5f5;
+                  border-radius: 6px; white-space: pre-wrap; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 8px 12px; border: 1px solid #ddd; text-align: left; }
+    th { background-color: #343a40; color: white; }
+    tr:nth-child(even) { background-color: #f9f9f9; }
+  </style>
+</head>
+<body>
+
+<h1>Controle de Usuários</h1>
+
+<!-- CADASTRAR -->
+<h2>Cadastrar novo usuário</h2>
+<div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+  <input type="text"     id="login" placeholder="Login">
+  <input type="password" id="senha" placeholder="Senha">
+  <select id="sexo">
+    <option value="">-- Sexo --</option>
+    <option value="M">Masculino</option>
+    <option value="F">Feminino</option>
+  </select>
+  <button class="btn-green" onclick="cadastrar()">Cadastrar</button>
+</div>
+
+<hr style="margin: 30px 0;">
+
+<!-- PESQUISAR -->
+<h2>Pesquisar usuário por código</h2>
+<div style="display:flex; gap:10px; align-items:center;">
+  <input type="number" id="codigoBusca" placeholder="Código do usuário">
+  <button class="btn-blue" onclick="pesquisar()">Pesquisar</button>
+</div>
+
+<hr style="margin: 30px 0;">
+
+<!-- EXCLUIR -->
+<h2>Excluir usuário</h2>
+<div style="display:flex; gap:10px; align-items:center;">
+  <input type="number" id="codigoExcluir" placeholder="Código do usuário">
+  <button class="btn-red" onclick="excluir()">Excluir</button>
+</div>
+
+<hr style="margin: 30px 0;">
+
+<!-- LISTAR -->
+<h2>Listar todos os usuários</h2>
+<button class="btn-dark" onclick="listarTodos()">Listar todos</button>
+
+<div id="resultado"></div>
+
+<script>
+  const resultado = document.getElementById("resultado");
+
+  function cadastrar() {
+    const login = document.getElementById("login").value;
+    const senha = document.getElementById("senha").value;
+    const sexo  = document.getElementById("sexo").value;
+
+    if (!login || !senha || !sexo) {
+      alert("Preencha todos os campos!");
+      return;
+    }
+
+    const params = new URLSearchParams({ login, senha, sexo });
+    fetch("/usuario/insert", { method: "POST", body: params })
+      .then(r => r.text())
+      .then(msg => { resultado.textContent = msg; })
+      .catch(e => { resultado.textContent = "Erro: " + e; });
+  }
+
+  function pesquisar() {
+    const codigo = document.getElementById("codigoBusca").value;
+    if (!codigo) { alert("Informe o código!"); return; }
+
+    fetch("/usuario/" + codigo)
+      .then(r => r.json())
+      .then(u => {
+        resultado.innerHTML = `
+          <table>
+            <tr><th>Código</th><th>Login</th><th>Sexo</th></tr>
+            <tr><td>${u.codigo}</td><td>${u.login}</td><td>${u.sexo}</td></tr>
+          </table>`;
+      })
+      .catch(e => { resultado.textContent = "Usuário não encontrado."; });
+  }
+
+  function excluir() {
+    const codigo = document.getElementById("codigoExcluir").value;
+    if (!codigo) { alert("Informe o código!"); return; }
+
+    if (!confirm("Confirmar exclusão do usuário de código " + codigo + "?")) return;
+
+    fetch("/usuario/delete/" + codigo)
+      .then(r => r.text())
+      .then(msg => { resultado.textContent = msg; })
+      .catch(e => { resultado.textContent = "Erro: " + e; });
+  }
+
+  function listarTodos() {
+    fetch("/usuario/list")
+      .then(r => r.json())
+      .then(lista => {
+        if (lista.length === 0) {
+          resultado.textContent = "Nenhum usuário cadastrado.";
+          return;
+        }
+        let html = `<table><tr><th>Código</th><th>Login</th><th>Sexo</th></tr>`;
+        lista.forEach(u => {
+          html += `<tr><td>${u.codigo}</td><td>${u.login}</td><td>${u.sexo}</td></tr>`;
+        });
+        resultado.innerHTML = html + "</table>";
+      })
+      .catch(e => { resultado.textContent = "Erro: " + e; });
+  }
+</script>
+
+</body>
+</html>
